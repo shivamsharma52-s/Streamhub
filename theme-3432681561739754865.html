@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SecureFileShare - Upload & Share Files</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Main Card */
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f9f9f9;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .upload-area.drag-over {
+            border-color: #667eea;
+            background: #e8eaff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* File Input (Hidden) */
+        #fileInput {
+            display: none;
+        }
+
+        /* Selected File Info */
+        .file-info {
+            background: #f0f0f0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #333;
+            word-break: break-all;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* Status */
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        /* Result Link */
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+            border: 1px solid #e0e0e0;
+        }
+
+        .result-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .link-container {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .link-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+
+        .open-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        .open-btn:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .card {
+                padding: 20px;
+            }
+            
+            .upload-area {
+                padding: 30px;
+            }
+            
+            .link-container {
+                flex-direction: column;
+            }
+            
+            .copy-btn, .open-btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="logo">📁</div>
+                <h1>SecureFileShare</h1>
+                <div class="subtitle">Upload any file • Get instant shareable link</div>
+            </div>
+
+            <!-- Upload Area -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📤</div>
+                <div class="upload-text">Click or drag file here to upload</div>
+                <div class="upload-hint">Any file type • Max 50MB</div>
+            </div>
+            <input type="file" id="fileInput">
+
+            <!-- Selected File Info -->
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-size" id="fileSize"></div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Uploading... 0%</div>
+            </div>
+
+            <!-- Status Message -->
+            <div class="status" id="status"></div>
+
+            <!-- Result Link -->
+            <div class="result-box" id="resultBox">
+                <div class="result-title">✅ Your file is ready!</div>
+                <div class="link-container">
+                    <input type="text" class="link-input" id="shareLink" readonly>
+                    <button class="copy-btn" onclick="copyLink()">📋 Copy Link</button>
+                    <button class="open-btn" onclick="openLink()">🔗 Open</button>
+                </div>
+                <div style="font-size: 12px; color: #666;">
+                    ⚡ Link works instantly • Anyone can view/download
+                </div>
+            </div>
+        </div>
+        <div class="footer">
+            🔒 Files stored securely • No ads • Fast streaming
+        </div>
+    </div>
+
+    <script>
+        // ============= CONFIGURATION =============
+        // IMPORTANT: Ye values apni daalni hain!
+        const BOT_TOKEN = "8338704317:AAHijdGwWquOLyU8GXph5A24-rX5SCAiGTM";  // @BotFather se bot bana ke token lo
+        const CHANNEL_ID = "-1003756368871";      // Apna private channel ID (with -100)
+        
+        // Backend API (ye hum next step mein banayenge)
+        // Abhi ke liye direct Telegram API use kar rahe hain
+        const API_BASE = `https://api.telegram.org/bot${BOT_TOKEN}`;
+        
+        // ============= DOM ELEMENTS =============
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileNameSpan = document.getElementById('fileName');
+        const fileSizeSpan = document.getElementById('fileSize');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const statusDiv = document.getElementById('status');
+        const resultBox = document.getElementById('resultBox');
+        const shareLinkInput = document.getElementById('shareLink');
+        
+        let selectedFile = null;
+        
+        // ============= HELPER FUNCTIONS =============
+        
+        function showStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        function hideStatus() {
+            statusDiv.style.display = 'none';
+            statusDiv.className = 'status';
+        }
+        
+        function updateProgress(percent) {
+            progressFill.style.width = `${percent}%`;
+            progressText.textContent = `Uploading... ${Math.round(percent)}%`;
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // ============= UPLOAD FILE TO TELEGRAM CHANNEL =============
+        
+        async function uploadToTelegram(file) {
+            return new Promise(async (resolve, reject) => {
+                try {
+                    // Step 1: Create form data
+                    const formData = new FormData();
+                    formData.append('chat_id', CHANNEL_ID);
+                    formData.append('document', file);
+                    
+                    // Track upload progress using XMLHttpRequest
+                    const xhr = new XMLHttpRequest();
+                    
+                    xhr.upload.addEventListener('progress', (e) => {
+                        if (e.lengthComputable) {
+                            const percent = (e.loaded / e.total) * 100;
+                            updateProgress(percent);
+                        }
+                    });
+                    
+                    xhr.addEventListener('load', () => {
+                        if (xhr.status === 200) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                if (response.ok) {
+                                    resolve(response.result);
+                                } else {
+                                    reject(new Error(response.description || 'Upload failed'));
+                                }
+                            } catch (e) {
+                                reject(new Error('Invalid response'));
+                            }
+                        } else {
+                            reject(new Error(`Upload failed: ${xhr.status}`));
+                        }
+                    });
+                    
+                    xhr.addEventListener('error', () => {
+                        reject(new Error('Network error'));
+                    });
+                    
+                    xhr.open('POST', `${API_BASE}/sendDocument`);
+                    xhr.send(formData);
+                    
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+        
+        // ============= GET FILE URL FROM TELEGRAM =============
+        
+        async function getFileUrl(fileId) {
+            try {
+                const response = await fetch(`${API_BASE}/getFile?file_id=${fileId}`);
+                const data = await response.json();
+                
+                if (data.ok) {
+                    const filePath = data.result.file_path;
+                    const fileUrl = `https://api.telegram.org/file/bot${BOT_TOKEN}/${filePath}`;
+                    return fileUrl;
+                } else {
+                    throw new Error('Failed to get file URL');
+                }
+            } catch (error) {
+                throw error;
+            }
+        }
+        
+        // ============= GENERATE STREAM LINK =============
+        
+        function generateStreamLink(fileUrl, fileName, fileSize) {
+            // Create data object
+            const fileData = {
+                url: fileUrl,
+                name: fileName,
+                size: fileSize,
+                type: 'file',
+                timestamp: Date.now()
+            };
+            
+            // Convert to JSON and encode
+            const jsonStr = JSON.stringify(fileData);
+            const encoded = btoa(jsonStr);
+            
+            // Make URL safe
+            const safeEncoded = encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            
+            // Current page URL
+            const currentUrl = window.location.href;
+            const baseUrl = currentUrl.substring(0, currentUrl.lastIndexOf('/') + 1);
+            
+            // Generate final link
+            const streamLink = `${baseUrl}view.html?file=${safeEncoded}`;
+            
+            return streamLink;
+        }
+        
+        // ============= MAIN UPLOAD FUNCTION =============
+        
+        async function uploadFile(file) {
+            if (!file) return;
+            
+            // Check file size (Telegram free bot limit 50MB)
+            const maxSize = 50 * 1024 * 1024; // 50MB
+            if (file.size > maxSize) {
+                showStatus(`File too large! Maximum size is 50MB. Your file: ${formatFileSize(file.size)}`, 'error');
+                return;
+            }
+            
+            // Show file info
+            fileNameSpan.textContent = file.name;
+            fileSizeSpan.textContent = formatFileSize(file.size);
+            fileInfo.style.display = 'block';
+            
+            // Show progress
+            progressContainer.style.display = 'block';
+            updateProgress(0);
+            showStatus('Uploading to secure storage...', 'info');
+            
+            try {
+                // Upload to Telegram channel
+                const result = await uploadToTelegram(file);
+                
+                if (result && result.document) {
+                    // Get file URL from Telegram
+                    const fileUrl = await getFileUrl(result.document.file_id);
+                    
+                    // Generate stream link
+                    const streamLink = generateStreamLink(fileUrl, file.name, file.size);
+                    
+                    // Show result
+                    shareLinkInput.value = streamLink;
+                    resultBox.style.display = 'block';
+                    
+                    // Hide progress, show success
+                    progressContainer.style.display = 'none';
+                    showStatus('✅ Upload complete! Your file is now online.', 'success');
+                    
+                    // Auto select link
+                    shareLinkInput.select();
+                    
+                } else {
+                    throw new Error('Upload response invalid');
+                }
+                
+            } catch (error) {
+                console.error('Upload error:', error);
+                progressContainer.style.display = 'none';
+                showStatus(`❌ Upload failed: ${error.message}`, 'error');
+                
+                // Reset after 3 seconds
+                setTimeout(() => {
+                    hideStatus();
+                }, 3000);
+            }
+        }
+        
+        // ============= EVENT HANDLERS =============
+        
+        function copyLink() {
+            shareLinkInput.select();
+            document.execCommand('copy');
+            showStatus('✅ Link copied to clipboard!', 'success');
+            setTimeout(() => hideStatus(), 2000);
+        }
+        
+        function openLink() {
+            const link = shareLinkInput.value;
+            if (link) {
+                window.open(link, '_blank');
+            }
+        }
+        
+        // Click upload area
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // File selected
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                selectedFile = e.target.files[0];
+                uploadFile(selectedFile);
+            }
+        });
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                selectedFile = e.dataTransfer.files[0];
+                uploadFile(selectedFile);
+            }
+        });
+        
+        // Check if bot token is configured
+        if (BOT_TOKEN === "YOUR_BOT_TOKEN_HERE" || CHANNEL_ID === "-1001234567890") {
+            showStatus('⚠️ Please configure BOT_TOKEN and CHANNEL_ID in the script', 'error');
+        }
+        
+        console.log('Ready! Select a file to upload.');
+    </script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View File - SecureFileShare</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        /* Video Player */
+        .video-container {
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        video {
+            width: 100%;
+            max-height: 70vh;
+            background: #000;
+        }
+        
+        /* File Info */
+        .file-info {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .file-name {
+            font-weight: bold;
+            color: #333;
+            word-break: break-all;
+            margin-bottom: 10px;
+        }
+        
+        .file-size {
+            color: #666;
+            font-size: 13px;
+        }
+        
+        /* Download Button */
+        .download-btn {
+            display: inline-block;
+            background: #48bb78;
+            color: white;
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-top: 15px;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .download-btn:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        /* Document Viewer */
+        .document-viewer {
+            text-align: center;
+            padding: 50px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .doc-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+        
+        /* Error */
+        .error-box {
+            text-align: center;
+            padding: 50px;
+            background: #f8d7da;
+            border-radius: 12px;
+            color: #721c24;
+        }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 600px) {
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="logo">📁</div>
+                <h2>File Viewer</h2>
+            </div>
+            
+            <div id="content">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading file...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Get file data from URL
+        function getFileData() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const encoded = urlParams.get('file');
+            
+            if (!encoded) return null;
+            
+            try {
+                // Decode URL-safe base64
+                let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+                while (base64.length % 4) {
+                    base64 += '=';
+                }
+                const decoded = atob(base64);
+                const data = JSON.parse(decoded);
+                return data;
+            } catch(e) {
+                console.error('Decode error:', e);
+                return null;
+            }
+        }
+        
+        function formatFileSize(bytes) {
+            if (!bytes) return 'Unknown';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let i = 0;
+            while (bytes >= 1024 && i < units.length - 1) {
+                bytes /= 1024;
+                i++;
+            }
+            return bytes.toFixed(2) + ' ' + units[i];
+        }
+        
+        function detectFileType(fileName) {
+            const ext = fileName.split('.').pop().toLowerCase();
+            const videoExts = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'm4v', '3gp'];
+            const audioExts = ['mp3', 'wav', 'm4a', 'ogg', 'flac'];
+            const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+            
+            if (videoExts.includes(ext)) return 'video';
+            if (audioExts.includes(ext)) return 'audio';
+            if (imageExts.includes(ext)) return 'image';
+            return 'document';
+        }
+        
+        function renderFile(fileData) {
+            const content = document.getElementById('content');
+            const fileType = detectFileType(fileData.name);
+            const fileSize = formatFileSize(fileData.size);
+            
+            let html = '';
+            
+            if (fileType === 'video') {
+                html = `
+                    <div class="video-container">
+                        <video controls autoplay>
+                            <source src="${fileData.url}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    <div class="file-info">
+                        <div class="file-name">📹 ${fileData.name}</div>
+                        <div class="file-size">📦 ${fileSize}</div>
+                        <a href="${fileData.url}" class="download-btn" download>⬇️ Download File</a>
+                    </div>
+                `;
+            } else if (fileType === 'audio') {
+                html = `
+                    <div class="video-container">
+                        <audio controls autoplay style="width: 100%; padding: 20px;">
+                            <source src="${fileData.url}" type="audio/mpeg">
+                        </audio>
+                    </div>
+                    <div class="file-info">
+                        <div class="file-name">🎵 ${fileData.name}</div>
+                        <div class="file-size">📦 ${fileSize}</div>
+                        <a href="${fileData.url}" class="download-btn" download>⬇️ Download File</a>
+                    </div>
+                `;
+            } else if (fileType === 'image') {
+                html = `
+                    <div style="text-align: center; background: #f8f9fa; border-radius: 12px; padding: 20px;">
+                        <img src="${fileData.url}" alt="${fileData.name}" style="max-width: 100%; max-height: 70vh; border-radius: 8px;">
+                    </div>
+                    <div class="file-info">
+                        <div class="file-name">🖼️ ${fileData.name}</div>
+                        <div class="file-size">📦 ${fileSize}</div>
+                        <a href="${fileData.url}" class="download-btn" download>⬇️ Download Image</a>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="document-viewer">
+                        <div class="doc-icon">📄</div>
+                        <h3>${fileData.name}</h3>
+                        <p>Size: ${fileSize}</p>
+                        <p>File type: ${fileData.name.split('.').pop().toUpperCase()}</p>
+                        <a href="${fileData.url}" class="download-btn" download style="display: inline-block; margin-top: 20px;">⬇️ Download File</a>
+                    </div>
+                `;
+            }
+            
+            content.innerHTML = html;
+        }
+        
+        function showError(message) {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="error-box">
+                    <h3>❌ Error</h3>
+                    <p>${message}</p>
+                    <p style="margin-top: 15px;">The link may be invalid or expired.</p>
+                </div>
+            `;
+        }
+        
+        // Initialize
+        const fileData = getFileData();
+        
+        if (fileData && fileData.url) {
+            renderFile(fileData);
+        } else {
+            showError('Invalid file link');
+        }
+    </script>
+</body>
+</html>
